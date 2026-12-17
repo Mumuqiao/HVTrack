@@ -1,0 +1,6 @@
+dataset_cfg:
+  dataset_type: KITTIFull
+  category_name: Car
+  data_root_dir: data/KITTI/training
+  preload_interval: 10
+  frame_offset: 7.0

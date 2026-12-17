@@ -3,7 +3,6 @@ import torch
 
 
 class PointCloud:
-
     def __init__(self, points):
         """
         Class for manipulating and viewing point clouds.
@@ -32,12 +31,12 @@ class PointCloud:
         :return: <PointCloud>.
         """
 
-        if file_name.endswith('.bin'):
+        if file_name.endswith(".bin"):
             points = cls.load_pcd_bin(file_name)
-        elif file_name.endswith('.npy'):
+        elif file_name.endswith(".npy"):
             points = np.load(file_name)
         else:
-            raise ValueError('Unsupported filetype {}'.format(file_name))
+            raise ValueError(f"Unsupported filetype {file_name}")
 
         return cls(points)
 
@@ -54,8 +53,9 @@ class PointCloud:
         :param ratio: <float>. Fraction to keep.
         :return: <None>.
         """
-        selected_ind = np.random.choice(np.arange(0, self.nbr_points()),
-                                        size=int(self.nbr_points() * ratio))
+        selected_ind = np.random.choice(
+            np.arange(0, self.nbr_points()), size=int(self.nbr_points() * ratio)
+        )
         self.points = self.points[:, selected_ind]
 
     def remove_close(self, radius):
@@ -94,7 +94,8 @@ class PointCloud:
         :return: <None>.
         """
         self.points[:3, :] = transf_matrix.dot(
-            np.vstack((self.points[:3, :], np.ones(self.nbr_points()))))[:3, :]
+            np.vstack((self.points[:3, :], np.ones(self.nbr_points())))
+        )[:3, :]
 
     def convertToPytorch(self):
         """
@@ -103,16 +104,10 @@ class PointCloud:
         """
         return torch.from_numpy(self.points)
 
-    @staticmethod
+    @classmethod
     def fromPytorch(cls, pytorchTensor):
-        """
-        Loads from binary format. Data is stored as (x, y, z, intensity, ring index).
-        :param pyttorchTensor: <Tensor>.
-        :return: <np.float: 4, n>. Point cloud matrix (x, y, z, intensity).
-        """
-        points = pytorchTensor.numpy()
-        # points = points.reshape((-1, 5))[:, :4]
-        return cls(points)
+        """Construct a point cloud from a channel-first tensor."""
+        return cls(pytorchTensor.detach().cpu().numpy())
 
     def normalize(self, wlh):
         normalizer = [wlh[1], wlh[0], wlh[2]]

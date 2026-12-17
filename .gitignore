@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+*.cache
+*.ckpt
+*.pth
+*.pt
+*.log
+lightning_logs/
+.env
+.env.local
+workspace/
+data/
+.DS_Store

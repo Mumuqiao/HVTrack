@@ -1,7 +1,9 @@
 import copy
+
 import numpy as np
-from scipy.spatial.distance import cdist
 from pyquaternion import Quaternion
+from scipy.spatial.distance import cdist
+
 from .point_cloud import PointCloud
 
 
@@ -11,24 +13,21 @@ def resample_pcd(pcd, n_sample, is_training=True, return_idx=False):
     num_points = pcd.shape[0]
     new_pts_idx = None
     rng = np.random if is_training else np.random.default_rng(1)
-    if num_points > 2:
+    if num_points >= 1:
         if num_points < n_sample:
-            new_pts_idx = rng.choice(
-                num_points, size=n_sample-num_points, replace=True)
+            new_pts_idx = rng.choice(num_points, size=n_sample - num_points, replace=True)
             idx = np.arange(num_points)
             rng.shuffle(idx)
-            new_pts_idx = np.concatenate(
-                [idx, new_pts_idx], axis=0)
+            new_pts_idx = np.concatenate([idx, new_pts_idx], axis=0)
         elif num_points > n_sample:
-            new_pts_idx = rng.choice(
-                num_points, size=n_sample, replace=False)
+            new_pts_idx = rng.choice(num_points, size=n_sample, replace=False)
         else:
             new_pts_idx = np.arange(num_points)
             rng.shuffle(new_pts_idx)
     if new_pts_idx is not None:
         pcd = pcd[new_pts_idx, :].copy()
     else:
-        pcd = np.zeros((n_sample, 3), dtype='float32')
+        pcd = np.zeros((n_sample, 3), dtype="float32")
     pcd = PointCloud(pcd.T)
     if return_idx:
         return pcd, new_pts_idx
@@ -110,7 +109,9 @@ def crop_pcd_oriented(pcd, box, offset=0, scale=1.0, return_mask=False):
         return new_pcd
 
 
-def get_offset_box(box, offset, use_z=True, offset_max=[2.0, 2.0, 1.0], degree=True, is_training=True):
+def get_offset_box(
+    box, offset, use_z=True, offset_max=(2.0, 2.0, 1.0), degree=True, is_training=True
+):
     rot_quat = Quaternion(matrix=box.rotation_matrix)
     trans = np.array(box.center)
 
@@ -122,20 +123,29 @@ def get_offset_box(box, offset, use_z=True, offset_max=[2.0, 2.0, 1.0], degree=T
         use_z = False
     if len(offset) == 3:
         new_box.rotate(
-            Quaternion(axis=[0, 0, 1], degrees=offset[2]) if degree else Quaternion(axis=[0, 0, 1], radians=offset[2]))
+            Quaternion(axis=[0, 0, 1], degrees=offset[2])
+            if degree
+            else Quaternion(axis=[0, 0, 1], radians=offset[2])
+        )
     elif len(offset) == 4:
         new_box.rotate(
-            Quaternion(axis=[0, 0, 1], degrees=offset[3]) if degree else Quaternion(axis=[0, 0, 1], radians=offset[3]))
+            Quaternion(axis=[0, 0, 1], degrees=offset[3])
+            if degree
+            else Quaternion(axis=[0, 0, 1], radians=offset[3])
+        )
     if is_training:
         if np.abs(offset[0]) > min(new_box.wlh[0], offset_max[0]):
-            offset[0] = np.random.uniform(
-                0, min(new_box.wlh[0], offset_max[0])) * np.sign(offset[0])
+            offset[0] = np.random.uniform(0, min(new_box.wlh[0], offset_max[0])) * np.sign(
+                offset[0]
+            )
         if np.abs(offset[1]) > min(new_box.wlh[1], offset_max[1]):
-            offset[1] = np.random.uniform(
-                0, min(new_box.wlh[1], offset_max[1])) * np.sign(offset[1])
+            offset[1] = np.random.uniform(0, min(new_box.wlh[1], offset_max[1])) * np.sign(
+                offset[1]
+            )
         if use_z and np.abs(offset[2]) > min(new_box.wlh[2], offset_max[2]):
-            offset[2] = np.random.uniform(
-                0, min(new_box.wlh[2], offset_max[2])) * np.sign(offset[2])
+            offset[2] = np.random.uniform(0, min(new_box.wlh[2], offset_max[2])) * np.sign(
+                offset[2]
+            )
     if use_z:
         new_box.translate(np.array([offset[0], offset[1], offset[2]]))
     else:
@@ -147,12 +157,13 @@ def get_offset_box(box, offset, use_z=True, offset_max=[2.0, 2.0, 1.0], degree=T
     return new_box
 
 
-def crop_and_center_pcd(pcd, box, offset=0, scale=1.0, offset2=0, normalize=False, return_box=False):
+def crop_and_center_pcd(
+    pcd, box, offset=0, scale=1.0, offset2=0, normalize=False, return_box=False
+):
     """
     crop and center the pc using the given box
     """
-    new_pcd = crop_pcd_axis_aligned(
-        pcd, box, offset=2 * offset, scale=4 * scale)
+    new_pcd = crop_pcd_axis_aligned(pcd, box, offset=2 * offset, scale=4 * scale)
 
     new_box = copy.deepcopy(box)
 
@@ -161,13 +172,10 @@ def crop_and_center_pcd(pcd, box, offset=0, scale=1.0, offset2=0, normalize=Fals
 
     new_pcd.translate(trans)
     new_box.translate(trans)
-    new_pcd.rotate((rot_mat))
-    new_box.rotate(Quaternion(matrix=(rot_mat)))
+    new_pcd.rotate(rot_mat)
+    new_box.rotate(Quaternion(matrix=rot_mat))
 
-    # print('HERE!', new_box, offset+offset2, scale)
-    new_pcd = crop_pcd_axis_aligned(
-        new_pcd, new_box, offset=offset+offset2, scale=scale)
-    # print('HERE!', new_pcd.points.T)
+    new_pcd = crop_pcd_axis_aligned(new_pcd, new_box, offset=offset + offset2, scale=scale)
     if normalize:
         new_pcd.normalize(box.wlh)
     if return_box:
@@ -176,14 +184,22 @@ def crop_and_center_pcd(pcd, box, offset=0, scale=1.0, offset2=0, normalize=Fals
         return new_pcd
 
 
-def merge_template_pcds(pcds, boxes, offset=0, offset2=0, scale=1.0, normalize=False, return_box=False):
+def merge_template_pcds(
+    pcds, boxes, offset=0, offset2=0, scale=1.0, normalize=False, return_box=False
+):
     if len(pcds) == 0:
         return PointCloud(np.ones((3, 0)))
-    new_pcd = [np.ones((pcds[0].points.shape[0], 0), dtype='float64')]
+    new_pcd = [np.ones((pcds[0].points.shape[0], 0), dtype="float64")]
     for pcd, box in zip(pcds, boxes):
         cropped_pcd, new_box = crop_and_center_pcd(
-            pcd, box, offset=offset, offset2=offset2, scale=scale, normalize=normalize, return_box=True)
-        # try:
+            pcd,
+            box,
+            offset=offset,
+            offset2=offset2,
+            scale=scale,
+            normalize=normalize,
+            return_box=True,
+        )
         if cropped_pcd.nbr_points() > 0:
             new_pcd.append(cropped_pcd.points)
 

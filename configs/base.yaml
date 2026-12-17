@@ -1,0 +1,59 @@
+task_type: HVTrackTask
+dataset_cfg:
+  debug: false
+  cache_train: true
+  cache_eval: false
+  preload_offset: 10
+  sequence_length: 8
+  frame_npts: 1024
+  frame_scale: 1.0
+  frame_offset2: 0.0
+  model_scale: 1.25
+  model_offset: 0.0
+  offset_max: [3., 10., 10.]
+  up_axis: [0, -1, 0]
+  coordinate_mode: camera
+  degree: true
+  train_cfg: {use_z: true, use_augmentation: true}
+  eval_cfg: {use_z: true}
+
+model_cfg:
+  model_type: HVTrack
+  train_templates: 2
+  eval_templates: 6
+  backbone_cfg:
+    layers_cfg:
+      - {mlps: [0, 64, 64, 128], use_xyz: true, sample_method: Range, nsample: 32}
+      - {mlps: [128, 128, 128, 128], use_xyz: true, sample_method: Range, nsample: 32}
+      - {mlps: [128, 256, 256, 256], use_xyz: true, sample_method: Range, nsample: 32}
+    out_channels: 128
+    downsample_ratios: [2, 4, 8]
+  transformer_cfg:
+    cpa_scoring: voting
+    layers_cfg:
+      - &layer
+        feat_dim: 128
+        num_heads: 4
+        attn_dropout: 0.1
+        dropout: 0.1
+        ffn_cfg: {hidden_dim: 128, dropout: 0.1}
+        sp_cfg: {f1: 8, f2: 2, f3: 2}
+      - *layer
+  exrpn_cfg:
+    feat_dim: 128
+    transformer_cfg:
+      layers_cfg:
+        - {radius: 0.3, feat_dim: 128, num_heads: 1, attn_dropout: 0.1, dropout: 0.1, sigma_n2: 0.1}
+
+optimizer_cfg: {optimizer_type: Adam, lr: 0.001, betas: [0.5, 0.999], eps: 1.0e-6, weight_decay: 0}
+scheduler_cfg: {scheduler_type: StepLR, step_size: 40, gamma: 0.2}
+loss_cfg: {mask: 0.2, objectness: 1.0, bbox: 1.0, center: 10.0, alpha: 1.0}
+train_cfg:
+  validation_split: test
+  max_epochs: 160
+  batch_size: 16
+  num_workers: 4
+  save_per_epoch: 40
+  save_top_k: 5
+  val_per_epoch: 1
+eval_cfg: {num_workers: 4, iou_space: 3, missing_threshold: 0.0}

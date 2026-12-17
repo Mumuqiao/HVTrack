@@ -1,0 +1,7 @@
+dataset_cfg:
+  dataset_type: KITTIFull
+  category_name: Pedestrian
+  data_root_dir: data/KITTI/training
+  preload_interval: 5
+  frame_offset: 2.0
+context_pooling: false

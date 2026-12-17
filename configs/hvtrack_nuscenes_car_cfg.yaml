@@ -1,0 +1,11 @@
+dataset_cfg:
+  dataset_type: NuScenesFull
+  category_name: Car
+  data_root_dir: data/nuscenes
+  preload_interval: 5
+  frame_offset: 2.0
+  coordinate_mode: velodyne
+  up_axis: [0, 0, 1]
+  offset_max: [1.0, 1.0, 10.0]
+scheduler_cfg: {step_size: 10}
+train_cfg: {max_epochs: 60, save_per_epoch: 10}

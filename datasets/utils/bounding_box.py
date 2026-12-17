@@ -3,10 +3,18 @@ from pyquaternion import Quaternion
 
 
 class BoundingBox:
-    """ Simple data class representing a 3d box including, label, score and velocity. """
+    """Simple data class representing a 3d box including, label, score and velocity."""
 
-    def __init__(self, center, size, orientation, label=np.nan, score=np.nan, velocity=(np.nan, np.nan, np.nan),
-                 name=None):
+    def __init__(
+        self,
+        center,
+        size,
+        orientation,
+        label=np.nan,
+        score=np.nan,
+        velocity=(np.nan, np.nan, np.nan),
+        name=None,
+    ):
         """
         :param center: [<float>: 3]. Center of box given as x, y, z.
         :param size: [<float>: 3]. Size of box in width, length, height.
@@ -20,7 +28,6 @@ class BoundingBox:
         assert not np.any(np.isnan(size))
         assert len(center) == 3
         assert len(size) == 3
-        # assert type(orientation) == Quaternion
 
         self.center = np.array(center)
         self.wlh = np.array(size)
@@ -33,33 +40,56 @@ class BoundingBox:
     def __eq__(self, other):
         center = np.allclose(self.center, other.center)
         wlh = np.allclose(self.wlh, other.wlh)
-        orientation = np.allclose(
-            self.orientation.elements, other.orientation.elements)
-        label = (self.label == other.label) or (
-            np.isnan(self.label) and np.isnan(other.label))
-        score = (self.score == other.score) or (
-            np.isnan(self.score) and np.isnan(other.score))
-        vel = (np.allclose(self.velocity, other.velocity) or
-               (np.all(np.isnan(self.velocity)) and np.all(np.isnan(other.velocity))))
+        orientation = np.allclose(self.orientation.elements, other.orientation.elements)
+        label = (self.label == other.label) or (np.isnan(self.label) and np.isnan(other.label))
+        score = (self.score == other.score) or (np.isnan(self.score) and np.isnan(other.score))
+        vel = np.allclose(self.velocity, other.velocity) or (
+            np.all(np.isnan(self.velocity)) and np.all(np.isnan(other.velocity))
+        )
 
         return center and wlh and orientation and label and score and vel
 
     def __repr__(self):
-        repr_str = 'label: {}, score: {:.2f}, xyz: [{:.2f}, {:.2f}, {:.2f}], wlh: [{:.2f}, {:.2f}, {:.2f}], ' \
-                   'rot axis: [{:.2f}, {:.2f}, {:.2f}], ang(degrees): {:.2f}, ang(rad): {:.2f}, ' \
-                   'vel: {:.2f}, {:.2f}, {:.2f}, name: {}'
+        repr_str = (
+            "label: {}, score: {:.2f}, xyz: [{:.2f}, {:.2f}, {:.2f}], wlh: [{:.2f}, {:.2f}, {:.2f}], "
+            "rot axis: [{:.2f}, {:.2f}, {:.2f}], ang(degrees): {:.2f}, ang(rad): {:.2f}, "
+            "vel: {:.2f}, {:.2f}, {:.2f}, name: {}"
+        )
 
-        return repr_str.format(self.label, self.score, self.center[0], self.center[1], self.center[2], self.wlh[0],
-                               self.wlh[1], self.wlh[2], self.orientation.axis[0], self.orientation.axis[1],
-                               self.orientation.axis[2], self.orientation.degrees, self.orientation.radians,
-                               self.velocity[0], self.velocity[1], self.velocity[2], self.name)
+        return repr_str.format(
+            self.label,
+            self.score,
+            self.center[0],
+            self.center[1],
+            self.center[2],
+            self.wlh[0],
+            self.wlh[1],
+            self.wlh[2],
+            self.orientation.axis[0],
+            self.orientation.axis[1],
+            self.orientation.axis[2],
+            self.orientation.degrees,
+            self.orientation.radians,
+            self.velocity[0],
+            self.velocity[1],
+            self.velocity[2],
+            self.name,
+        )
 
     def encode(self):
         """
         Encodes the box instance to a JSON-friendly vector representation.
         :return: [<float>: 16]. List of floats encoding the box.
         """
-        return self.center.tolist() + self.wlh.tolist() + self.orientation.elements.tolist() + [self.label] + [self.score] + self.velocity.tolist() + [self.name]
+        return (
+            self.center.tolist()
+            + self.wlh.tolist()
+            + self.orientation.elements.tolist()
+            + [self.label]
+            + [self.score]
+            + self.velocity.tolist()
+            + [self.name]
+        )
 
     @classmethod
     def decode(cls, data):
@@ -68,8 +98,15 @@ class BoundingBox:
         :param data: [<float>: 16]. Output from encode.
         :return: <Box>.
         """
-        return BoundingBox(data[0:3], data[3:6], Quaternion(data[6:10]), label=data[10], score=data[11], velocity=data[12:15],
-                           name=data[15])
+        return BoundingBox(
+            data[0:3],
+            data[3:6],
+            Quaternion(data[6:10]),
+            label=data[10],
+            score=data[11],
+            velocity=data[12:15],
+            name=data[15],
+        )
 
     @property
     def rotation_matrix(self):
@@ -99,9 +136,8 @@ class BoundingBox:
 
     def transform(self, transf_matrix):
         transformed = np.dot(transf_matrix[0:3, 0:4].T, self.center)
-        self.center = transformed[0:3]/transformed[3]
-        self.orientation = self.orientation * \
-            Quaternion(matrix=transf_matrix[0:3, 0:3])
+        self.center = transformed[0:3] / transformed[3]
+        self.orientation = self.orientation * Quaternion(matrix=transf_matrix[0:3, 0:3])
         self.velocity = np.dot(transf_matrix[0:3, 0:3], self.velocity)
 
     def corners(self, wlh_factor=1.0):
@@ -114,9 +150,9 @@ class BoundingBox:
         w, l, h = self.wlh * wlh_factor
 
         # 3D bounding box corners. (Convention: x points forward, y to the left, z up.)
-        x_corners = l / 2 * np.array([1,  1,  1,  1, -1, -1, -1, -1])
-        y_corners = w / 2 * np.array([1, -1, -1,  1,  1, -1, -1,  1])
-        z_corners = h / 2 * np.array([1,  1, -1, -1,  1,  1, -1, -1])
+        x_corners = l / 2 * np.array([1, 1, 1, 1, -1, -1, -1, -1])
+        y_corners = w / 2 * np.array([1, -1, -1, 1, 1, -1, -1, 1])
+        z_corners = h / 2 * np.array([1, 1, -1, -1, 1, 1, -1, -1])
         corners = np.vstack((x_corners, y_corners, z_corners))
 
         # Rotate

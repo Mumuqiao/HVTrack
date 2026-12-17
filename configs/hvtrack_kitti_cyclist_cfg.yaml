@@ -1,0 +1,9 @@
+dataset_cfg:
+  dataset_type: KITTIFull
+  category_name: Cyclist
+  data_root_dir: data/KITTI/training
+  preload_interval: 5
+  frame_offset: 3.0
+train_cfg:
+  max_epochs: 60
+context_pooling: false

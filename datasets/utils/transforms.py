@@ -1,10 +1,11 @@
-import numpy as np
 import copy
+
+import numpy as np
 from pyquaternion import Quaternion
 
-from .point_cloud import PointCloud
 from .bounding_box import BoundingBox
 from .pcd_utils import get_pcd_in_box_mask
+from .point_cloud import PointCloud
 
 
 def translate3d(pcd: PointCloud, box: BoundingBox, in_box_only=False):
@@ -33,7 +34,7 @@ def rotate3d(pcd: PointCloud, box: BoundingBox, in_box_only=True):
         mask = get_pcd_in_box_mask(pcd, box, offset=0.05, scale=1.0)
         if np.sum(mask) == 0:
             return
-        trans = - box.center
+        trans = -box.center
         pcd.translate(trans)
         box.translate(trans)
         quat = Quaternion(axis=[0, 0, 1], degrees=offset)
@@ -50,7 +51,9 @@ def rotate3d(pcd: PointCloud, box: BoundingBox, in_box_only=True):
         pcd.rotate(mat)
 
 
-def apply_augmentation(pcd: PointCloud, box: BoundingBox, offset: np.array, degree: float, flip_x: bool, flip_y: bool):
+def apply_augmentation(
+    pcd: PointCloud, box: BoundingBox, offset: np.array, degree: float, flip_x: bool, flip_y: bool
+):
     """
     Apply transformation to the box and its pcd insides. pcd should be inside the given box.
     """
@@ -96,12 +99,10 @@ def augment3d(pcd: PointCloud, box: BoundingBox):
     if np.sum(mask) == 0:
         return copy.deepcopy(pcd), copy.deepcopy(box)
     in_box_pcd = PointCloud(pcd.points[:, mask])
-    # np.random.seed(787)
     offset = np.random.uniform(low=-0.3, high=0.3, size=3)
     degree = np.random.uniform(low=-10, high=10)
     flip_x, flip_y = np.random.choice([True, False], size=2, replace=True)
-    new_in_box_pcd, new_box = apply_augmentation(
-        in_box_pcd, box, offset, degree, flip_x, flip_y)
+    new_in_box_pcd, new_box = apply_augmentation(in_box_pcd, box, offset, degree, flip_x, flip_y)
     new_pcd = copy.deepcopy(pcd)
     new_pcd.points[:, mask] = new_in_box_pcd.points
     return new_pcd, new_box

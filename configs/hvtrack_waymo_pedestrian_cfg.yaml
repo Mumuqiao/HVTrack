@@ -1,0 +1,8 @@
+dataset_cfg:
+  dataset_type: WaymoFull
+  category_name: Pedestrian
+  data_root_dir: data/Waymo_SOT
+  preload_interval: 10
+  frame_offset: 3.0
+  coordinate_mode: velodyne
+  up_axis: [0, 0, 1]

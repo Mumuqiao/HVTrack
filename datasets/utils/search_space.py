@@ -1,10 +1,9 @@
-import numpy as np
-from pomegranate import MultivariateGaussianDistribution, GeneralMixtureModel
 import logging
 
+import numpy as np
 
-class SearchSpace(object):
 
+class SearchSpace:
     def reset(self):
         raise NotImplementedError
 
@@ -16,22 +15,15 @@ class SearchSpace(object):
 
 
 class ExhaustiveSearch(SearchSpace):
+    def __init__(
+        self, search_space=((-3.0, 3.0), (-3.0, 3.0), (-10.0, 10.0)), search_dims=(7, 7, 3)
+    ):
 
-    def __init__(self,
-                 search_space=[[-3.0, 3.0], [-3.0, 3.0], [-10.0, 10.0]],
-                 search_dims=[7, 7, 3]):
+        x_space = np.linspace(search_space[0][0], search_space[0][1], search_dims[0])
 
-        x_space = np.linspace(
-            search_space[0][0], search_space[0][1],
-            search_dims[0])
+        y_space = np.linspace(search_space[1][0], search_space[1][1], search_dims[1])
 
-        y_space = np.linspace(
-            search_space[1][0], search_space[1][1],
-            search_dims[1])
-
-        a_space = np.linspace(
-            search_space[2][0], search_space[2][1],
-            search_dims[2])
+        a_space = np.linspace(search_space[2][0], search_space[2][1], search_dims[2])
 
         X, Y, A = np.meshgrid(x_space, y_space, a_space)  # create mesh grid
 
@@ -47,7 +39,7 @@ class ExhaustiveSearch(SearchSpace):
 
 
 class ParticleFiltering(SearchSpace):
-    def __init__(self, bnd=[1, 1, 10]):
+    def __init__(self, bnd=(1, 1, 10)):
         self.bnd = bnd
         self.reset()
 
@@ -56,14 +48,15 @@ class ParticleFiltering(SearchSpace):
         for i in range(n):
             if len(self.data) > 0:
                 i_mean = np.random.choice(
-                    list(range(len(self.data))),
-                    p=self.score / np.linalg.norm(self.score, ord=1))
+                    list(range(len(self.data))), p=self.score / np.linalg.norm(self.score, ord=1)
+                )
                 sample = np.random.multivariate_normal(
-                    mean=self.data[i_mean], cov=np.diag(np.array(self.bnd)))
+                    mean=self.data[i_mean], cov=np.diag(np.array(self.bnd))
+                )
             else:
                 sample = np.random.multivariate_normal(
-                    mean=np.zeros(len(self.bnd)),
-                    cov=np.diag(np.array(self.bnd) * 3))
+                    mean=np.zeros(len(self.bnd)), cov=np.diag(np.array(self.bnd) * 3)
+                )
 
             samples.append(sample)
         return np.array(samples)
@@ -83,7 +76,7 @@ class ParticleFiltering(SearchSpace):
 
 
 class KalmanFiltering(SearchSpace):
-    def __init__(self, bnd=[1, 1, 10]):
+    def __init__(self, bnd=(1, 1, 10)):
         self.bnd = bnd
         self.reset()
 
@@ -108,12 +101,13 @@ class KalmanFiltering(SearchSpace):
 
 
 class GaussianMixtureModel(SearchSpace):
-
     def __init__(self, n_comp=5, dim=3):
         self.dim = dim
         self.reset(n_comp)
 
     def sample(self, n=10):
+        from pomegranate import MultivariateGaussianDistribution
+
         try:
             X1 = np.stack(self.model.sample(int(np.round(0.8 * n))))
             if self.dim == 2:
@@ -155,6 +149,8 @@ class GaussianMixtureModel(SearchSpace):
         return X
 
     def addData(self, data, score):
+        from pomegranate import GeneralMixtureModel, MultivariateGaussianDistribution
+
         score = score.clip(min=1e-5)
         self.data = data
         self.score = score
@@ -165,12 +161,15 @@ class GaussianMixtureModel(SearchSpace):
                 MultivariateGaussianDistribution,
                 n_components=self.n_comp,
                 X=self.data,
-                weights=score_normed)
+                weights=score_normed,
+            )
             self.model = model
-        except:
-            logging.info("catched an exception")
+        except (ValueError, np.linalg.LinAlgError):
+            logging.getLogger(__name__).warning("Could not fit Gaussian mixture", exc_info=True)
 
     def reset(self, n_comp=5):
+        from pomegranate import MultivariateGaussianDistribution
+
         self.n_comp = n_comp
 
         if self.dim == 2:
@@ -180,8 +179,8 @@ class GaussianMixtureModel(SearchSpace):
         self.score = np.ones(np.shape(self.data)[0])
         self.score = self.score / np.linalg.norm(self.score, ord=1)
         if self.dim == 2:
-            self.model = MultivariateGaussianDistribution(
-                np.zeros(self.dim), np.diag([1.0, 1.0]))
+            self.model = MultivariateGaussianDistribution(np.zeros(self.dim), np.diag([1.0, 1.0]))
         else:
             self.model = MultivariateGaussianDistribution(
-                np.zeros(self.dim), np.diag([1.0, 1.0, 5.0]))
+                np.zeros(self.dim), np.diag([1.0, 1.0, 5.0])
+            )
